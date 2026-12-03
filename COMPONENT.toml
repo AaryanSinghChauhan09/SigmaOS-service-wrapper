@@ -3,7 +3,7 @@ name = "SigmaOS-service-wrapper"
 tier = 2
 stability = "beta"
 language = "rust"
-description = "Service wrapper for SigmaOS inspired by Linux Mint"
+description = "Service wrapper for SigmaOS SigmaOS-native component"
 upstream = []
 
 [contract]

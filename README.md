@@ -1,6 +1,6 @@
 # SigmaOS-service-wrapper
 
-Service wrapper for SigmaOS inspired by Linux Mint
+Service wrapper for SigmaOS SigmaOS-native component
 
 - **Category:** Utilities
 - **Engine:** service_wrapper
