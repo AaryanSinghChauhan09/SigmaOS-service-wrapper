@@ -3,5 +3,5 @@
 version = 4
 
 [[package]]
-name = "SigmaOS-mint-service-wrapper"
+name = "SigmaOS-service-wrapper"
 version = "0.1.0"
