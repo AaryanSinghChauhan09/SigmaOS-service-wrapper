@@ -1,164 +1,125 @@
-//! SigmaOS-service-wrapper — CLI over the persistent wrapper store.
-//!
-//! Commands:
-//!   wrapper add <id> <name> [kind] [detail]
-//!   wrapper list
-//!   event add <id> <subject> [detail] [timestamp]
-//!   event list
-//!   stats
-//!
-//! Store location: `--store PATH`, `$SIGMAOS_SERVICE_WRAPPER_STORE`, else
-//! `$XDG_STATE_HOME/sigmaos/service-wrapper.db`.
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! sigmaos-service-wrapper — generate SysV/systemd service wrappers.
 
-use std::path::PathBuf;
+use sigmaos_service_wrapper as lib;
+use std::io::Read;
 use std::process::ExitCode;
-use std::time::{SystemTime, UNIX_EPOCH};
-
-use sigmaos_service_wrapper::{Event, MintServiceWrapper, Wrapper};
-
-fn fail(msg: impl std::fmt::Display) -> ExitCode {
-    eprintln!("sigmaos-service-wrapper: {msg}");
-    ExitCode::FAILURE
-}
 
 fn usage() -> ! {
-    eprintln!(
-        "usage: sigmaos-service-wrapper [--store PATH] <command>\n\
-         \n\
-         commands:\n\
-         \x20 wrapper add <id> <name> [kind] [detail]\n\
-         \x20 wrapper list\n\
-         \x20 event add <id> <subject> [detail] [timestamp]\n\
-         \x20 event list\n\
-         \x20 stats"
-    );
+    eprintln!("usage: sigmaos-service-wrapper <cmd> [args]");
+    eprintln!("  render <spec-file> [sysv|systemd]   render wrapper (default sysv)");
+    eprintln!("  check <spec-file>                  validate spec");
+    eprintln!("  install <spec-file> <dir>          render + write into dir");
     std::process::exit(2);
 }
 
-fn store_path(args: &[String]) -> Result<(PathBuf, Vec<String>), ExitCode> {
-    let mut path = std::env::var("SIGMAOS_SERVICE_WRAPPER_STORE")
-        .map(PathBuf::from)
-        .ok()
-        .or_else(|| {
-            std::env::var("XDG_STATE_HOME")
-                .ok()
-                .map(|d| PathBuf::from(d).join("sigmaos/service-wrapper.db"))
-        })
-        .or_else(|| {
-            std::env::var("HOME")
-                .ok()
-                .map(|h| PathBuf::from(h).join(".local/state/sigmaos/service-wrapper.db"))
-        })
-        .unwrap_or_else(|| PathBuf::from("service-wrapper.db"));
-    let mut rest = Vec::new();
-    let mut it = args.iter();
-    while let Some(a) = it.next() {
-        if a == "--store" {
-            match it.next() {
-                Some(p) => path = PathBuf::from(p),
-                None => return Err(fail("--store requires a path")),
-            }
-        } else {
-            rest.push(a.clone());
-        }
+fn read_spec(path: &str) -> Result<String, String> {
+    if path == "-" {
+        let mut s = String::new();
+        std::io::stdin()
+            .read_to_string(&mut s)
+            .map_err(|e| e.to_string())?;
+        Ok(s)
+    } else {
+        std::fs::read_to_string(path).map_err(|e| e.to_string())
     }
-    Ok((path, rest))
-}
-
-fn now() -> u64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_secs())
-        .unwrap_or(0)
 }
 
 fn main() -> ExitCode {
-    let args: Vec<String> = std::env::args().skip(1).collect();
-    if args.iter().any(|a| a == "--help" || a == "-h") {
+    let args: Vec<String> = std::env::args().collect();
+    if args.len() < 2 {
         usage();
     }
-    let (path, rest) = match store_path(&args) {
-        Ok(v) => v,
-        Err(code) => return code,
-    };
-    let mut store = match MintServiceWrapper::load_from(&path) {
-        Ok(s) => s,
-        Err(e) => return fail(format!("cannot load {}: {e}", path.display())),
-    };
-    let (cmd, rest) = match rest.split_first() {
-        Some((c, sub)) => (c.as_str(), sub),
-        None => usage(),
-    };
-
-    let mut dirty = false;
-    match cmd {
-        "wrapper" => match rest.first().map(String::as_str) {
-            Some("add") => {
-                let (id, name) = match (rest.get(1), rest.get(2)) {
-                    (Some(i), Some(n)) => (i.clone(), n.clone()),
-                    _ => usage(),
-                };
-                let kind = rest.get(3).cloned().unwrap_or_else(|| "default".into());
-                let detail = rest.get(4).cloned().unwrap_or_default();
-                match store.add_wrapper(Wrapper {
-                    id,
-                    name,
-                    kind,
-                    detail,
-                }) {
-                    Ok(()) => dirty = true,
-                    Err(e) => return fail(e),
+    match args[1].as_str() {
+        "check" if args.len() == 3 => match read_spec(&args[2]) {
+            Ok(text) => match lib::parse_spec(&text) {
+                Ok(s) => {
+                    println!("ok: {} ({} args)", s.name, s.exec.len());
+                    ExitCode::SUCCESS
                 }
-            }
-            Some("list") => {
-                for it in store.wrappers() {
-                    println!("{}\t{}\t{}\t{}", it.id, it.name, it.kind, it.detail);
+                Err(e) => {
+                    eprintln!("invalid: {e}");
+                    ExitCode::FAILURE
                 }
+            },
+            Err(e) => {
+                eprintln!("error: {e}");
+                ExitCode::FAILURE
             }
-            _ => usage(),
         },
-        "event" => match rest.first().map(String::as_str) {
-            Some("add") => {
-                let (id, subject) = match (rest.get(1), rest.get(2)) {
-                    (Some(i), Some(s)) => (i.clone(), s.clone()),
-                    _ => usage(),
-                };
-                let detail = rest.get(3).cloned().unwrap_or_default();
-                let timestamp = match rest.get(4) {
-                    Some(t) => match t.parse::<u64>() {
-                        Ok(v) => v,
-                        Err(_) => return fail(format!("invalid timestamp: {t}")),
-                    },
-                    None => now(),
-                };
-                match store.add_event(Event {
-                    id,
-                    subject,
-                    detail,
-                    timestamp,
-                }) {
-                    Ok(()) => dirty = true,
-                    Err(e) => return fail(e),
+        "render" if args.len() >= 3 => {
+            let format = args.get(3).map(String::as_str).unwrap_or("sysv");
+            if !matches!(format, "sysv" | "systemd") {
+                eprintln!("error: format must be sysv|systemd");
+                return ExitCode::FAILURE;
+            }
+            match read_spec(&args[2]) {
+                Ok(text) => match lib::parse_spec(&text) {
+                    Ok(s) => {
+                        print!(
+                            "{}",
+                            if format == "sysv" {
+                                lib::render_sysv(&s)
+                            } else {
+                                lib::render_systemd(&s)
+                            }
+                        );
+                        ExitCode::SUCCESS
+                    }
+                    Err(e) => {
+                        eprintln!("invalid: {e}");
+                        ExitCode::FAILURE
+                    }
+                },
+                Err(e) => {
+                    eprintln!("error: {e}");
+                    ExitCode::FAILURE
                 }
             }
-            Some("list") => {
-                for e in store.events() {
-                    println!("{}\t{}\t{}\t{}", e.id, e.subject, e.timestamp, e.detail);
-                }
-            }
-            _ => usage(),
-        },
-        "stats" => {
-            println!("wrappers: {}", store.wrapper_count());
-            println!("events: {}", store.event_count());
         }
+        "install" if args.len() >= 4 => match read_spec(&args[2]) {
+            Ok(text) => match lib::parse_spec(&text) {
+                Ok(s) => {
+                    let dir = std::path::Path::new(&args[3]);
+                    if let Err(e) = std::fs::create_dir_all(dir) {
+                        eprintln!("error: {e}");
+                        return ExitCode::FAILURE;
+                    }
+                    let (fname, content) = if args.len() > 4 && args[4] == "systemd" {
+                        (format!("{}.service", s.name), lib::render_systemd(&s))
+                    } else {
+                        (s.name.clone(), lib::render_sysv(&s))
+                    };
+                    let path = dir.join(fname);
+                    match std::fs::write(&path, content) {
+                        Ok(()) => {
+                            #[cfg(unix)]
+                            {
+                                use std::os::unix::fs::PermissionsExt;
+                                let _ = std::fs::set_permissions(
+                                    &path,
+                                    std::fs::Permissions::from_mode(0o755),
+                                );
+                            }
+                            println!("wrote {}", path.display());
+                            ExitCode::SUCCESS
+                        }
+                        Err(e) => {
+                            eprintln!("error: {e}");
+                            ExitCode::FAILURE
+                        }
+                    }
+                }
+                Err(e) => {
+                    eprintln!("invalid: {e}");
+                    ExitCode::FAILURE
+                }
+            },
+            Err(e) => {
+                eprintln!("error: {e}");
+                ExitCode::FAILURE
+            }
+        },
         _ => usage(),
     }
-
-    if dirty {
-        if let Err(e) = store.save_to(&path) {
-            return fail(format!("cannot save {}: {e}", path.display()));
-        }
-    }
-    ExitCode::SUCCESS
 }
