@@ -1,6 +1,6 @@
 ---
 name: sigmaos-service-wrapper-maintenance
-description: Maintain SigmaOS-service-wrapper (system): Service wrapper for SigmaOS SigmaOS-native component
+description: "Maintain SigmaOS-service-wrapper (system): Service wrapper for SigmaOS SigmaOS-native component"
 ---
 
 # SigmaOS-service-wrapper Maintenance & Parity Skill
