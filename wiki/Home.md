@@ -1,6 +1,6 @@
 # SigmaOS-service-wrapper
 
-Service wrapper for SigmaOS SigmaOS-native component
+sigmaos-service-wrapper — generate SysV/systemd service wrappers.
 
 ## Overview
 
