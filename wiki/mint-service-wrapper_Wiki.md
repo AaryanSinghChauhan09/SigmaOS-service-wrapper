@@ -1,10 +1,10 @@
 # SigmaOS-service-wrapper Component Wiki
 
-Service wrapper for SigmaOS SigmaOS-native component
+sigmaos-service-wrapper — generate SysV/systemd service wrappers
 
 ## Component contract
 
-- **Provides:** component
+- **Provides:** `sigmaos-service-wrapper`
 - **Depends on:** SigmaOS-system
 - **Maturity:** Implemented
 - **Language:** rust
