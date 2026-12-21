@@ -7,7 +7,7 @@ description = "sigmaos-service-wrapper — generate SysV/systemd service wrapper
 upstream = []
 
 [contract]
-provides = ["component"]
+provides = ["sigmaos-service-wrapper"]
 depends_on = ["SigmaOS-system"]
 
 [maturity]
