@@ -3,7 +3,7 @@ name = "SigmaOS-service-wrapper"
 version = "0.1.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
-description = "SigmaOS mint-service-wrapper component"
+description = "sigmaos-service-wrapper — generate SysV/systemd service wrappers"
 
 [lib]
 name = "sigmaos_service_wrapper"
