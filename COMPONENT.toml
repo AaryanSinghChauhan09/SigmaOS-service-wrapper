@@ -4,6 +4,7 @@ tier = 2
 stability = "beta"
 language = "rust"
 description = "sigmaos-service-wrapper — generate SysV/systemd service wrappers"
+license = "GPL-3.0-or-later"
 upstream = []
 
 [contract]
