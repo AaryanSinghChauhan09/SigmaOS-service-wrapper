@@ -4,7 +4,7 @@
 
 ## 1. Current Working Status
 
-- **Description:** sigmaos-service-wrapper — generate SysV/systemd service wrappers
+- **Description:** Generate SysV/systemd service wrappers
 - **Working State:** **Implemented & Tested**
 - **Component Metadata:** Name `SigmaOS-service-wrapper` · Version `0.1.0` · Kind `service_wrapper` · Category `Utilities`
 - **Declared Maturity:** `Implemented` | **Active Registry (`COMPONENTS-ACTIVE.toml`):** No

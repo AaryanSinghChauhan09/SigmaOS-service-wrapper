@@ -1,10 +1,10 @@
 # SigmaOS-service-wrapper
 
-sigmaos-service-wrapper — generate SysV/systemd service wrappers.
+Generate SysV/systemd service wrappers.
 
 ## Overview
 
-`SigmaOS-service-wrapper` — sigmaos-service-wrapper — generate SysV/systemd service wrappers. It follows the fleet-wide
+`SigmaOS-service-wrapper` — Generate SysV/systemd service wrappers. It follows the fleet-wide
 engineering principles: single responsibility, fail-fast errors, secure
 defaults, AAA-tested code, and SigmaOS identity only.
 

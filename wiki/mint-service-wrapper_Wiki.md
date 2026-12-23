@@ -1,6 +1,6 @@
 # SigmaOS-service-wrapper Component Wiki
 
-sigmaos-service-wrapper — generate SysV/systemd service wrappers
+Generate SysV/systemd service wrappers
 
 ## Component contract
 

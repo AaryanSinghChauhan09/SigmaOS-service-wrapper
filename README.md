@@ -1,6 +1,6 @@
 # SigmaOS-service-wrapper
 
-- **Description:** sigmaos-service-wrapper — generate SysV/systemd service wrappers
+- **Description:** Generate SysV/systemd service wrappers
 - **Language:** rust · **Maturity:** Implemented
 - **Implementation:** Rust crate — 2 source file(s), ~546 non-empty LOC
 - **Tests:** `tests/` present
